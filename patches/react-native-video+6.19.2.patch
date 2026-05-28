@@ -1,0 +1,53 @@
+diff --git a/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerView.java b/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerView.java
+--- a/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerView.java
++++ b/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerView.java
+@@ -54,6 +54,8 @@
+ import androidx.media3.common.text.CueGroup;
++import androidx.media3.common.text.Cue;
++import android.text.Layout;
+
+     public void onCues(CueGroup cueGroup) {
+-        if (!cueGroup.cues.isEmpty() && cueGroup.cues.get(0).text != null) {
+-            String subtitleText = cueGroup.cues.get(0).text.toString();
+-            eventEmitter.onTextTrackDataChanged.invoke(subtitleText);
+-        }
++        org.json.JSONArray arr = new org.json.JSONArray();
++        for (Cue cue : cueGroup.cues) {
++            org.json.JSONObject o = new org.json.JSONObject();
++            try {
++                o.put("text", cue.text != null ? cue.text.toString() : org.json.JSONObject.NULL);
++                if (cue.bitmap != null) {
++                    java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
++                    cue.bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, bos);
++                    o.put("bitmap", android.util.Base64.encodeToString(bos.toByteArray(), android.util.Base64.NO_WRAP));
++                    putFloat(o, "bitmapHeight", cue.bitmapHeight);
++                }
++                putFloat(o, "line", cue.line);
++                o.put("lineType", cue.lineType);
++                o.put("lineAnchor", cue.lineAnchor);
++                putFloat(o, "position", cue.position);
++                o.put("positionAnchor", cue.positionAnchor);
++                putFloat(o, "size", cue.size);
++                o.put("verticalType", cue.verticalType);
++                if (cue.textAlignment != null) {
++                    o.put("textAlignment", cue.textAlignment.name());
++                }
++                if (cue.multiRowAlignment != null) {
++                    o.put("multiRowAlignment", cue.multiRowAlignment.name());
++                }
++                if (cue.windowColorSet) {
++                    o.put("windowColor", cue.windowColor);
++                }
++                arr.put(o);
++            } catch (org.json.JSONException ignored) {}
++        }
++        eventEmitter.onTextTrackDataChanged.invoke(arr.toString());
+     }
++
++    private static void putFloat(org.json.JSONObject o, String key, float v) throws org.json.JSONException {
++        if (Float.isNaN(v) || v == -Float.MAX_VALUE) {
++            o.put(key, org.json.JSONObject.NULL);
++        } else {
++            o.put(key, (double) v);
++        }
++    }
