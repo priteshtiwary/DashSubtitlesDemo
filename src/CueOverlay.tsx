@@ -45,10 +45,10 @@ type ActiveCue = {
 type Rect = {x: number; y: number; w: number; h: number};
 
 function mapCueToSmpteRegion(c: RawCue): SmpteRegion {
-  const ttsExtentW = fin(c.size) ?? 1;
+  const ttsExtentW = fin(c.size) ?? 100;
   const ttsExtentH = fin(c.bitmapHeight) ?? null;
 
-  const rawPosX = fin(c.position) ?? 0.5;
+  const rawPosX = fin(c.position) ?? 50;
   const posAnchor = validAnchor(c.positionAnchor, ANCHOR_MIDDLE);
   let ttsOriginX: number;
   if (posAnchor === ANCHOR_END) {
@@ -58,9 +58,9 @@ function mapCueToSmpteRegion(c: RawCue): SmpteRegion {
   } else {
     ttsOriginX = rawPosX;
   }
-  ttsOriginX = clamp(ttsOriginX, 0, 1 - ttsExtentW);
+  ttsOriginX = clamp(ttsOriginX, 0, 100 - ttsExtentW);
 
-  const rawPosY = fin(c.line) ?? 0.85;
+  const rawPosY = fin(c.line) ?? 85;
   const lineAnchor = validAnchor(c.lineAnchor, ANCHOR_END);
 
   const ttsDisplayAlign: 'before' | 'center' | 'after' =
@@ -199,7 +199,6 @@ export function CueOverlay({
         <SmptePositionedCue
           key={a.id}
           active={a}
-          containerW={videoRect.w}
           containerH={videoRect.h}
         />
       ))}
@@ -209,17 +208,14 @@ export function CueOverlay({
 
 function SmptePositionedCue({
   active,
-  containerW,
   containerH,
 }: {
   active: ActiveCue;
-  containerW: number;
   containerH: number;
 }) {
   const opacity = useRef(
     new Animated.Value(active.state === 'entering' ? 0 : 1),
   ).current;
-  const [measuredH, setMeasuredH] = useState(0);
 
   useEffect(() => {
     if (active.state === 'entering') {
@@ -242,52 +238,22 @@ function SmptePositionedCue({
 
   const {cue, region} = active;
   const isBitmap = !!cue.bitmap;
-
-  const widthPx = region.ttsExtentW * containerW;
-  const heightPx =
-    region.ttsExtentH != null ? region.ttsExtentH * containerH : null;
-
-  const leftPx = region.ttsOriginX * containerW;
-
-  const anchorY = region.ttsOriginY * containerH;
-  const effectiveH = heightPx ?? measuredH;
-  let topPx: number;
-  switch (region.ttsDisplayAlign) {
-    case 'before':
-      topPx = anchorY;
-      break;
-    case 'center':
-      topPx = anchorY - effectiveH / 2;
-      break;
-    case 'after':
-    default:
-      topPx = anchorY - effectiveH;
-      break;
-  }
-  topPx = clamp(topPx, 0, Math.max(0, containerH - effectiveH));
-
   const fontSize = Math.max(14, Math.round(containerH / 18));
 
   return (
     <Animated.View
-      onLayout={(e: LayoutChangeEvent) =>
-        setMeasuredH(e.nativeEvent.layout.height)
-      }
       style={{
         position: 'absolute',
-        left: leftPx,
-        top: topPx,
-        width: widthPx,
-        ...(heightPx != null ? {height: heightPx} : {}),
+        left: `${region.ttsOriginX}%`,
+        top: `${region.ttsOriginY}%`,
+        width: `${region.ttsExtentW}%`,
+        ...(region.ttsExtentH != null ? {height: `${region.ttsExtentH}%`} : {}),
         opacity,
       }}>
       {isBitmap ? (
         <Image
           source={{uri: `data:image/png;base64,${cue.bitmap}`}}
-          style={{
-            width: widthPx,
-            height: heightPx ?? widthPx * 0.15,
-          }}
+          style={{width: '100%', height: '100%'}}
           resizeMode="contain"
         />
       ) : (
