@@ -1,16 +1,47 @@
-diff --git a/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerView.java b/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerView.java
---- a/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerView.java
-+++ b/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerView.java
-@@ -54,6 +54,8 @@
- import androidx.media3.common.text.CueGroup;
-+import androidx.media3.common.text.Cue;
+diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerView.java b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerView.java
+index e16ac96..a52ec55 100644
+--- a/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerView.java
++++ b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerView.java
+@@ -32,6 +32,7 @@ import android.widget.FrameLayout;
+ import android.widget.ImageButton;
+ import android.widget.LinearLayout;
+ import android.widget.TextView;
 +import android.text.Layout;
-
+ 
+ import androidx.activity.OnBackPressedCallback;
+ import androidx.annotation.NonNull;
+@@ -106,6 +107,7 @@ import androidx.media3.extractor.metadata.emsg.EventMessage;
+ import androidx.media3.extractor.metadata.id3.Id3Frame;
+ import androidx.media3.extractor.metadata.id3.TextInformationFrame;
+ import androidx.media3.session.MediaSessionService;
++import androidx.media3.common.text.Cue;
+ 
+ import com.brentvatne.common.api.AdsProps;
+ import com.brentvatne.common.api.BufferConfig;
+@@ -156,6 +158,7 @@ import java.util.concurrent.Executors;
+ import java.util.concurrent.Future;
+ import java.util.concurrent.TimeUnit;
+ 
++
+ @SuppressLint("ViewConstructor")
+ public class ReactExoplayerView extends FrameLayout implements
+         LifecycleEventListener,
+@@ -2030,11 +2033,46 @@ public class ReactExoplayerView extends FrameLayout implements
+         eventEmitter.onTimedMetadata.invoke(metadataArray);
+     }
+ 
++    private static void putFloat(org.json.JSONObject o, String key, float v) throws org.json.JSONException {
++        if (Float.isNaN(v) || v == -Float.MAX_VALUE) {
++            o.put(key, org.json.JSONObject.NULL);
++        } else {
++            o.put(key, (double) v);
++        }
++    }
++
      public void onCues(CueGroup cueGroup) {
 -        if (!cueGroup.cues.isEmpty() && cueGroup.cues.get(0).text != null) {
 -            String subtitleText = cueGroup.cues.get(0).text.toString();
 -            eventEmitter.onTextTrackDataChanged.invoke(subtitleText);
--        }
 +        org.json.JSONArray arr = new org.json.JSONArray();
 +        for (Cue cue : cueGroup.cues) {
 +            org.json.JSONObject o = new org.json.JSONObject();
@@ -20,14 +51,14 @@ diff --git a/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerView.j
 +                    java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
 +                    cue.bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, bos);
 +                    o.put("bitmap", android.util.Base64.encodeToString(bos.toByteArray(), android.util.Base64.NO_WRAP));
-+                    putFloat(o, "bitmapHeight", cue.bitmapHeight);
++                    putFloat(o, "bitmapHeight", cue.bitmapHeight * 100);
 +                }
-+                putFloat(o, "line", cue.line);
++                putFloat(o, "line", cue.line * 100);
 +                o.put("lineType", cue.lineType);
 +                o.put("lineAnchor", cue.lineAnchor);
-+                putFloat(o, "position", cue.position);
++                putFloat(o, "position", cue.position * 100);
 +                o.put("positionAnchor", cue.positionAnchor);
-+                putFloat(o, "size", cue.size);
++                putFloat(o, "size", cue.size * 100);
 +                o.put("verticalType", cue.verticalType);
 +                if (cue.textAlignment != null) {
 +                    o.put("textAlignment", cue.textAlignment.name());
@@ -40,14 +71,8 @@ diff --git a/android/src/main/java/com/brentvatne/exoplayer/ReactExoplayerView.j
 +                }
 +                arr.put(o);
 +            } catch (org.json.JSONException ignored) {}
-+        }
+         }
 +        eventEmitter.onTextTrackDataChanged.invoke(arr.toString());
      }
-+
-+    private static void putFloat(org.json.JSONObject o, String key, float v) throws org.json.JSONException {
-+        if (Float.isNaN(v) || v == -Float.MAX_VALUE) {
-+            o.put(key, org.json.JSONObject.NULL);
-+        } else {
-+            o.put(key, (double) v);
-+        }
-+    }
+ 
+     public void setSrc(Source source) {
